@@ -7,9 +7,9 @@ import api, { apiError } from "../api";
 const stages = ["applied", "interview", "offered"];
 const resumeTypes = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
 
-export default function Applications({ user }) {
+export default function Applications({ user, preselectedJobId = "" }) {
   const client = useQueryClient(); const input = useRef(null);
-  const [file, setFile] = useState(null); const [jobId, setJobId] = useState(""); const [coverLetter, setCoverLetter] = useState(""); const [message, setMessage] = useState(null);
+  const [file, setFile] = useState(null); const [jobId, setJobId] = useState(preselectedJobId); const [coverLetter, setCoverLetter] = useState(""); const [message, setMessage] = useState(null);
   const isRecruiter = user.role === "recruiter";
   const notify = (text, severity = "success") => setMessage({ text, severity });
   const applications = useQuery({ queryKey: ["applications", user.role], queryFn: () => api.get(isRecruiter ? "/applications/manage" : "/applications/mine").then((response) => response.data.applications) });

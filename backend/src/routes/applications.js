@@ -4,7 +4,7 @@ import Application, { PIPELINE_STAGES } from "../models/Application.js";
 import Job from "../models/Job.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import { resumeUpload } from "../middleware/upload.js";
-import { getResumeDownloadUrl, storeResume } from "../config/storage.js";
+import { getResumeDownloadUrl, storeResume, verifyLocalResumeToken } from "../config/storage.js";
 import { extractResumeText } from "../services/resumeParser.js";
 import { analyzeCandidate } from "../services/candidateAnalysis.js";
 import { sendStageNotification } from "../services/notificationService.js";
@@ -96,14 +96,24 @@ router.post("/:id/analyze", requireAuth, requireRole("recruiter"), async (req, r
   } catch (error) { next(error); }
 });
 
+router.get("/download", async (req, res) => {
+  try {
+    const filePath = verifyLocalResumeToken(String(req.query.token || ""));
+    res.download(filePath);
+  } catch {
+    res.status(401).json({ message: "Invalid or expired download link." });
+  }
+});
+
 router.get("/:id/resume", requireAuth, async (req, res, next) => {
   try {
     const application = await Application.findById(req.params.id).populate("job", "createdBy");
     if (!application) return res.status(404).json({ message: "Application not found." });
     const isOwner = application.applicant.toString() === req.user.id;
-    const isRecruiter = req.user.role === "recruiter" && application.job.createdBy.toString() === req.user.id;
+    const isRecruiter = req.user.role === "recruiter" && application.job?.createdBy?.toString() === req.user.id;
     if (!isOwner && !isRecruiter) return res.status(403).json({ message: "You do not have permission for this resume." });
-    res.json({ url: await getResumeDownloadUrl(application.resume.key), expiresInSeconds: 300 });
+    const baseUrl = `${req.protocol}://${req.get("host")}`;
+    res.json({ url: await getResumeDownloadUrl(application.resume.key, baseUrl), expiresInSeconds: 300 });
   } catch (error) { next(error); }
 });
 export default router;

@@ -10,11 +10,13 @@ const validateJob = (job) => {
   return required.find((field) => !job[field] || (typeof job[field] === "string" && !job[field].trim()));
 };
 
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 router.get("/", async (req, res, next) => {
   try {
     const query = { status: "open", archivedAt: null };
-    if (req.query.location) query.location = new RegExp(req.query.location, "i");
-    if (req.query.department) query.department = new RegExp(req.query.department, "i");
+    if (req.query.location) query.location = new RegExp(escapeRegex(req.query.location), "i");
+    if (req.query.department) query.department = new RegExp(escapeRegex(req.query.department), "i");
     res.json({ jobs: await Job.find(query).sort({ createdAt: -1 }).populate("createdBy", "name") });
   } catch (error) { next(error); }
 });
